@@ -408,6 +408,13 @@ class Misc {
       });
     }
 
+    {
+      const el = document.getElementById('gomotion13');
+      el?.addEventListener('click', () => {
+        this.downloadMotion13();
+      });
+    }
+
   }
 
   /**
@@ -1037,6 +1044,79 @@ class Misc {
     }
     console.log('downloadMotion4 end');
   }
+
+
+  /**
+   * 
+   */
+  async downloadMotion13() {
+    console.log('downloadMotion13');
+    const param = this.gatherParam();
+    const motionData = new MotionData();
+
+    const { step, repeatnum, ampdeg, maxframe, seed, usemirror } = param;
+
+    const filename = `pend13_${ampdeg}_${seed}${usemirror ? 'mi' : ''}.vmd`;
+
+    //// モーション
+    {
+      for (let i = 0; i <= 15; ++i) {
+        let frame = i * 2;
+
+        // Y
+        const subbones = [
+          `b022effleaf`,
+          `b020effleaf`, // 
+          `b018effleaf`,
+          `b016effleaf`, // 
+          `b003effleaf根っこ`, // #4
+          `b005effleaf`,
+          `b007effleaf`, // 
+          `b009effleaf`,
+          `b011effleaf`, // 
+        ];
+        const DEG1 = ampdeg;
+        /** upper degs */
+        let degs = [
+          DEG1, DEG1, DEG1, DEG1, 0, DEG1, DEG1, DEG1, DEG1,
+        ];
+
+        const reso = 240;
+        const addbone = 240 / 8; // 30
+        const addframe = 240 / 15; // 16
+
+        for (let j = 0; j < subbones.length; ++j) { // ボーンループ
+          if (j === 4) {
+            continue;
+          }
+
+          const obj = new Bone();
+          obj.frame = frame;
+          obj.name = subbones[j];
+
+          let tick = addframe * i + addbone * j;
+          let deg = degs[j] * Math.sin(Math.PI * 2 * tick / reso);
+          if (usemirror) {
+            deg = -deg;
+          }
+
+          //const q2 = _qaxis(Misc.YAXIS, deg);
+          obj.q = _qaxis(Misc.YAXIS, deg);
+
+          //obj.q = _qmul(obj.q, q2);
+
+          motionData.bones.push(obj);
+        }
+      }
+
+    }
+    { // 表情無し
+    }
+
+    const ab = await this.makeFile(motionData);
+    this.downloadFile(new Blob([ab]), filename);
+  }
+
 
   /**
    * 
