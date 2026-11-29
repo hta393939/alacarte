@@ -415,6 +415,13 @@ class Misc {
       });
     }
 
+    {
+      const el = document.getElementById('gomotion14');
+      el?.addEventListener('click', () => {
+        this.downloadMotion14();
+      });
+    }
+
   }
 
   /**
@@ -1104,6 +1111,121 @@ class Misc {
           obj.q = _qaxis(Misc.YAXIS, deg);
 
           //obj.q = _qmul(obj.q, q2);
+
+          motionData.bones.push(obj);
+        }
+      }
+
+    }
+    { // 表情無し
+    }
+
+    const ab = await this.makeFile(motionData);
+    this.downloadFile(new Blob([ab]), filename);
+  }
+
+  /**
+   * 未実装
+   */
+  async downloadMotion14() {
+    console.log('downloadMotion14');
+    const param = this.gatherParam();
+    const motionData = new MotionData();
+
+    const { step, repeatnum, ampdeg, maxframe, seed } = param;
+
+    const filename = `u2_${seed}.vmd`;
+
+    let deg1 = ampdeg;
+    let deg2 = ampdeg;
+    const poses = {
+      p0: [deg1, -deg1, -deg1, deg1, 0],
+      p1: [0, 0, 0, 0, 0],
+      pt: [0, 0, 0, 0, 0],
+    };
+
+//// モーション
+    for (let n = 0; n < repeatnum * 0 + 11; ++n) {
+      let keydurs = [8, 8, 8, 6];
+      let keyoffsets = [0];
+      for (let i = 0; i < keydurs.length; ++i) {
+        let val = keydurs[i];
+        keyoffsets.push(keyoffsets[keyoffsets.length - 1] + val);
+      }
+
+      const kon = keyoffsets.length;
+      for (let i = 0; i <= kon; ++i) {
+        if (i === kon && n < repeatnum -1) {
+          continue;
+        }
+        let frame = n * 30 + keyoffsets[i];
+        if (frame > maxframe) {
+          break;
+        }
+
+        // Y +++ 21
+        // Y -+- 90
+        const subbones = [
+          `b006tree`,
+          `b008tree`, // backward
+          `b010tree`,
+          `b012tree`, // top
+
+          `b017tree`,
+          `b019tree`, // forward
+          `b021tree`,
+          `b023tree`, // top
+        ];
+        /**
+         * upper degs
+         */
+        let degs = [
+          21, 21, 21, 21, -90, -90, +90, -90
+        ];
+
+        for (let j = 0; j < 8; ++j) { // ボーンループ
+          const obj = new Bone();
+          obj.frame = frame;
+          //obj.name = `b0${15 + j * 2}tree`;
+          obj.name = subbones[j];
+
+          let sgn1 = 0;
+          let sgn2 = 0;
+          if ((i & 1) === 0) { // even
+            sgn2 = (i === 0 || i === 4 || i === 8) ? 1 : -1;
+          } else { // odd
+            sgn1 = (i === 1 || i === 5 || i === 9) ? 1 : -1;
+          }
+
+          const q2 = _qaxis(Misc.YAXIS, degs[j]);
+          switch (j) {
+          case 0:
+            obj.q = _qaxis(Misc.ZAXIS, -deg1 * sgn2);
+            break;
+          case 1:
+            obj.q = _qaxis(Misc.ZAXIS, -deg1 * sgn1);
+            break;
+          case 2:
+            obj.q = _qaxis(Misc.ZAXIS, deg1 * sgn2);
+            break;
+          case 3:
+            obj.q = _qaxis(Misc.ZAXIS, deg1 * sgn1);
+            break;
+
+          case 4:
+            obj.q = _qaxis(Misc.ZAXIS, -deg1 * sgn2);
+            break;
+          case 5:
+            obj.q = _qaxis(Misc.ZAXIS, -deg1 * sgn1);
+            break;
+          case 6:
+            obj.q = _qaxis(Misc.ZAXIS, deg1 * sgn2);
+            break;
+          case 7:
+            obj.q = _qaxis(Misc.ZAXIS, deg1 * sgn1);            
+            break;
+          }
+          obj.q = _qmul(obj.q, q2);
 
           motionData.bones.push(obj);
         }
