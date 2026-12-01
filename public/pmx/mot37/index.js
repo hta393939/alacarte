@@ -1125,10 +1125,105 @@ class Misc {
   }
 
   /**
-   * 未実装
+   * 
    */
   async downloadMotion14() {
     console.log('downloadMotion14');
+    const param = this.gatherParam();
+    const motionData = new MotionData();
+
+    const { step, repeatnum, ampdeg, maxframe, seed, usemirror } = param;
+
+    const filename = `pend13_${ampdeg}_${seed}${usemirror ? 'mi' : ''}.vmd`;
+
+    //// モーション
+    {
+      // Y
+      const subbones = [
+        `b022effleaf`,
+        `b020effleaf`, // 
+        `b018effleaf`,
+        `b016effleaf`, // 
+        //`b003effleaf根っこ`, // #4
+        `b005effleaf`,
+        `b007effleaf`, // 
+        `b009effleaf`,
+        `b011effleaf`, // 
+      ];
+      const infos = [];
+
+      // TODO: 3組でサブボーンにシード乱数
+      // 0, 1 or 2
+      let index = 0;
+      for (let j = 0; j < 8 * 3; ++j) {
+        const obj = {
+          topo: (j * 2 + (j >= 12 ? 1 : 0)) / 24,
+        };
+        infos.push(obj);
+      }
+      // TODO: シャッフル
+      for (let j = 0; subbones.length; ++j) {
+
+      }
+
+      for (let j = 0; subbones.length; ++j) {
+        infos[j].sign = (((j + index) & 1) === 0) ? 1 : -1;
+      }
+
+
+      for (let i = 0; i <= 15; ++i) {
+        let frame = i * 2;
+
+
+        const DEG1 = ampdeg;
+        /** upper degs */
+        let degs = [
+          DEG1, DEG1, DEG1, DEG1, 0, DEG1, DEG1, DEG1, DEG1,
+        ];
+
+        const reso = 240;
+        const addbone = 240 / 8; // 30
+
+        const addframe = 240 / 15; // 16 共通
+
+        for (let j = 0; j < subbones.length; ++j) { // ボーンループ
+          if (j === 4) {
+            continue;
+          }
+
+          const obj = new Bone();
+          obj.frame = frame;
+          obj.name = subbones[j];
+
+          let tick = addframe * i + addbone * j;
+          let deg = degs[j] * Math.sin(Math.PI * 2 * tick / reso);
+          if (usemirror) {
+            deg = -deg;
+          }
+
+          // z, x 軸に対して deg だけ回す
+          //const q2 = _qaxis(Misc.YAXIS, deg);
+          obj.q = _qaxis(Misc.YAXIS, deg);
+
+          //obj.q = _qmul(obj.q, q2);
+
+          motionData.bones.push(obj);
+        }
+      }
+
+    }
+    { // 表情無し
+    }
+
+    const ab = await this.makeFile(motionData);
+    this.downloadFile(new Blob([ab]), filename);
+  }
+
+  /**
+   * 未実装
+   */
+  async downloadMotion15() {
+    console.log('downloadMotion15');
     const param = this.gatherParam();
     const motionData = new MotionData();
 
@@ -1144,7 +1239,7 @@ class Misc {
       pt: [0, 0, 0, 0, 0],
     };
 
-//// モーション
+    //// モーション
     for (let n = 0; n < repeatnum * 0 + 11; ++n) {
       let keydurs = [8, 8, 8, 6];
       let keyoffsets = [0];
