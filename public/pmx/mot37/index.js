@@ -28,6 +28,7 @@ const _qvecaxis = (vec, deg) => {
   let cs = Math.cos(ang);
   let sn = Math.sin(ang);
   const ret = _norm(vec);
+  ret.push(0, 0, 0, 0);
   ret[0] *= sn;
   ret[1] *= sn;
   ret[2] *= sn;
@@ -1151,15 +1152,11 @@ class Misc {
         `b011effleaf`, // 
       ];
 
-      // TODO: 3組でサブボーンにシード乱数
-      const reso = 240;
-      // 0, 1 or 2
-      const divNum = 48;
       const oddeven = [[], []];
-      for (let j = 0; j < 8 * 3; ++j) {
-        // 48 に対する
-        let topo = j * 2 + (j >= 12 ? 1 : 0);
-        topo = topo * reso / 48;
+      for (let j = 0; j < 12; ++j) {
+        // 分母 24 に対する
+        let topo = j * 2 + (j >= 6 ? 1 : 0);
+        topo = topo * 360 / 24;
 
         oddeven[0].push({topo, sign:  1});
         oddeven[1].push({topo, sign: -1});
@@ -1175,6 +1172,7 @@ class Misc {
           oddeven[i][j] = temp;
         }
       }
+      console.log('長さ', oddeven[0].length, oddeven[1].length);
 
       const infos = [new Array(8), new Array(8), new Array(8)];
       for (let m = 0; m < 3; ++m) {
@@ -1190,29 +1188,23 @@ class Misc {
         for (let i = 0; i <= 15; ++i) {
           let frame = i * 2;
 
-
           const DEG1 = ampdeg;
           /** upper degs */
           let degs = [
-            DEG1, DEG1, DEG1, DEG1, 0, DEG1, DEG1, DEG1, DEG1,
+            DEG1, DEG1, DEG1, DEG1, DEG1, DEG1, DEG1, DEG1,
           ];
 
-          //const addbone = reso / 8; // 30
-
-          const addframe = reso / 15; // 16 共通
+          const addframe = 360 / 15; // 24
 
           for (let j = 0; j < subbones.length; ++j) { // ボーンループ
-            //if (j === 4) {
-            //  continue;
-            //}
-
             const obj = new Bone();
             obj.frame = frame;
             obj.name = subbones[j];
 
             const info = infos[m][j];
 
-            const rotAng = (info.topo + addframe * info.sign) * Math.PI * 2 / reso;
+            const rotAng = (info.topo
+              + i * (addframe % 15) * info.sign) * Math.PI * 2 / 360;
 
             let deg = degs[j];
             if (usemirror) {
@@ -1220,7 +1212,7 @@ class Misc {
             }
 
             obj.q = _qvecaxis(
-              [Math.cos(rotAng), Math.sin(rotAng), 0],
+              [Math.cos(rotAng), Math.sin(rotAng), 0, 0],
               deg);
 
             //obj.q = _qmul(obj.q, q2);
