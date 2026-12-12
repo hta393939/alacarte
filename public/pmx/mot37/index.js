@@ -1133,7 +1133,6 @@ class Misc {
   async downloadMotion14() {
     console.log('downloadMotion14');
     const param = this.gatherParam();
-    const motionData = new MotionData();
 
     const { step, repeatnum, ampdeg, maxframe, seed, usemirror } = param;
 
@@ -1184,6 +1183,7 @@ class Misc {
       console.log('rest', oddeven);
 
       for (let m = 0; m < 3; ++m) {
+        const motionData = new MotionData();
 
         for (let i = 0; i <= 15; ++i) {
           let frame = i * 2;
@@ -1204,7 +1204,7 @@ class Misc {
             const info = infos[m][j];
 
             const rotAng = (info.topo
-              + i * (addframe % 15) * info.sign) * Math.PI * 2 / 360;
+              + addframe * (i % 15) * info.sign) * Math.PI * 2 / 360;
 
             let deg = degs[j];
             if (usemirror) {
