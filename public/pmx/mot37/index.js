@@ -1,6 +1,3 @@
-/**
- * @file index.js
- */
 
 const _pad = (v, n = 2) => {
   return String(v).padStart(n, '0');
@@ -277,6 +274,10 @@ class Misc {
     this.param.seed = seed;
   }
 
+  /**
+   * 
+   * @returns {number} 0-32767
+   */
   rnd() {
     let x = this.param.seed;
     const A = 214013;
@@ -417,7 +418,7 @@ class Misc {
 
     {
       const el = document.getElementById('gomotion14');
-      el?.addEventListener('click', () => {
+      el?.addEventListener('click', async () => {
         this.downloadMotion14();
       });
     }
@@ -1125,6 +1126,7 @@ class Misc {
   }
 
   /**
+   * 8x3 = 24 箇所に対して市松で+-回転させる
    * 
    */
   async downloadMotion14() {
@@ -1134,11 +1136,9 @@ class Misc {
 
     const { step, repeatnum, ampdeg, maxframe, seed, usemirror } = param;
 
-    const filename = `pend13_${ampdeg}_${seed}${usemirror ? 'mi' : ''}.vmd`;
-
     //// モーション
     {
-      // Y
+      // 8個 Y
       const subbones = [
         `b022effleaf`,
         `b020effleaf`, // 
@@ -1150,73 +1150,95 @@ class Misc {
         `b009effleaf`,
         `b011effleaf`, // 
       ];
-      const infos = [];
 
       // TODO: 3組でサブボーンにシード乱数
+      const reso = 240;
       // 0, 1 or 2
-      let index = 0;
+      const divNum = 48;
+      const oddeven = [[], []];
       for (let j = 0; j < 8 * 3; ++j) {
-        const obj = {
-          topo: (j * 2 + (j >= 12 ? 1 : 0)) / 24,
-        };
-        infos.push(obj);
-      }
-      // TODO: シャッフル
-      for (let j = 0; subbones.length; ++j) {
+        // 48 に対する
+        let topo = j * 2 + (j >= 12 ? 1 : 0);
+        topo = topo * reso / 48;
 
+        oddeven[0].push({topo, sign:  1});
+        oddeven[1].push({topo, sign: -1});
       }
 
-      for (let j = 0; subbones.length; ++j) {
-        infos[j].sign = (((j + index) & 1) === 0) ? 1 : -1;
-      }
-
-
-      for (let i = 0; i <= 15; ++i) {
-        let frame = i * 2;
-
-
-        const DEG1 = ampdeg;
-        /** upper degs */
-        let degs = [
-          DEG1, DEG1, DEG1, DEG1, 0, DEG1, DEG1, DEG1, DEG1,
-        ];
-
-        const reso = 240;
-        const addbone = 240 / 8; // 30
-
-        const addframe = 240 / 15; // 16 共通
-
-        for (let j = 0; j < subbones.length; ++j) { // ボーンループ
-          if (j === 4) {
-            continue;
-          }
-
-          const obj = new Bone();
-          obj.frame = frame;
-          obj.name = subbones[j];
-
-          let tick = addframe * i + addbone * j;
-          let deg = degs[j] * Math.sin(Math.PI * 2 * tick / reso);
-          if (usemirror) {
-            deg = -deg;
-          }
-
-          // z, x 軸に対して deg だけ回す
-          //const q2 = _qaxis(Misc.YAXIS, deg);
-          obj.q = _qaxis(Misc.YAXIS, deg);
-
-          //obj.q = _qmul(obj.q, q2);
-
-          motionData.bones.push(obj);
+      // 一通り入れ替え型
+      for (let i = 0; i < 2; ++i) {
+        const n = oddeven[i].length;
+        for (let j = 0; j < n; ++j) {
+          const target = this.rnd() % n;
+          const temp = oddeven[i][target];
+          oddeven[i][target] = oddeven[i][j];
+          oddeven[i][j] = temp;
         }
       }
 
-    }
-    { // 表情無し
+      const infos = [new Array(8), new Array(8), new Array(8)];
+      for (let m = 0; m < 3; ++m) {
+        for (let i = 0; i < 8; ++i) {
+          let isOdd = ((m & 1) + i) & 1;
+          infos[m][i] = oddeven[isOdd].splice(0, 1)[0];
+        }
+      }
+      console.log('rest', oddeven);
+
+      for (let m = 0; m < 3; ++m) {
+
+        for (let i = 0; i <= 15; ++i) {
+          let frame = i * 2;
+
+
+          const DEG1 = ampdeg;
+          /** upper degs */
+          let degs = [
+            DEG1, DEG1, DEG1, DEG1, 0, DEG1, DEG1, DEG1, DEG1,
+          ];
+
+          //const addbone = reso / 8; // 30
+
+          const addframe = reso / 15; // 16 共通
+
+          for (let j = 0; j < subbones.length; ++j) { // ボーンループ
+            //if (j === 4) {
+            //  continue;
+            //}
+
+            const obj = new Bone();
+            obj.frame = frame;
+            obj.name = subbones[j];
+
+            const info = infos[m][j];
+
+            const rotAng = (info.topo + addframe * info.sign) * Math.PI * 2 / reso;
+
+            let deg = degs[j];
+            if (usemirror) {
+              deg = -deg;
+            }
+
+            obj.q = _qvecaxis(
+              [Math.cos(rotAng), Math.sin(rotAng), 0],
+              deg);
+
+            //obj.q = _qmul(obj.q, q2);
+
+            motionData.bones.push(obj);
+          }
+        }
+
+        // 表情無し
+
+        const filename = `rot14_${ampdeg}_${seed}${usemirror ? 'mi' : ''}_gr${m}.vmd`;
+
+        const ab = await this.makeFile(motionData);
+        this.downloadFile(new Blob([ab]), filename);
+      }
+
     }
 
-    const ab = await this.makeFile(motionData);
-    this.downloadFile(new Blob([ab]), filename);
   }
 
   /**
