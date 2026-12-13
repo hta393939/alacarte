@@ -391,36 +391,12 @@ class Misc {
         this.downloadMotionRot();
       });
     }
-    {
-      const el = document.getElementById('gomotion2');
-      el?.addEventListener('click', () => {
-        this.downloadMotion2();
-      });
-    }
-    {
-      const el = document.getElementById('gomotion3');
-      el?.addEventListener('click', () => {
-        this.downloadMotion3();
-      });
-    }
-    {
-      const el = document.getElementById('gomotion4');
-      el?.addEventListener('click', () => {
-        this.downloadMotion4();
-      });
-    }
 
-    {
-      const el = document.getElementById('gomotion13');
+    for (const k of [2, 3, 4,
+      13, 14, 15, 16]) {
+      const el = document.getElementById(`gomotion${k}`);
       el?.addEventListener('click', () => {
-        this.downloadMotion13();
-      });
-    }
-
-    {
-      const el = document.getElementById('gomotion14');
-      el?.addEventListener('click', async () => {
-        this.downloadMotion14();
+        this[`downloadMotion${k}`]();
       });
     }
 
@@ -1348,6 +1324,78 @@ class Misc {
     this.downloadFile(new Blob([ab]), filename);
   }
 
+  /**
+   * 垂直
+   */
+  async downloadMotion16() {
+    console.log('downloadMotion16');
+    const param = this.gatherParam();
+    const motionData = new MotionData();
+
+    const { step, repeatnum, ampdeg, maxframe, seed } = param;
+
+    const filename = `vert16_${seed}.vmd`;
+
+    //// モーション
+    {
+      for (let i = 0; i <= 15; ++i) {
+        let frame = i * 2;
+        const subbones = [
+          //`b023tree`, // top
+          //`b021tree`,
+          `b019tree`,
+          `b017tree`,
+          `b015tree`,
+        ];
+
+        // X 軸回転で
+        // 0(-1), 6, 12(+1), 18(+1), 24, 30(-1)
+        const targetDist = 1;
+        const amp = 0.5;
+        let y = 0;
+        if (frame >= 0 && frame <= 12) {
+          y = frame / 6 - 1;
+        } else if (frame >= 12 && frame <= 18) {
+          y = 1;
+        } else {
+          y = (24 - frame) / 6;
+        }
+        y *= amp;
+        let z = targetDist;
+
+        const len = Math.sqrt(y ** 2 + z ** 2)
+        /** 符号つき */
+        const ang1 = Math.atan2(y, z);
+        /** 片方 */
+        const ang2 = Math.acos(len * 0.5 / 1);
+        /** 山 */
+        const ang3 = Math.PI - ang2 * 2;
+
+        const abss = [ang1 - ang2, 0, Math.PI * 0.5];
+        abss[1] = abss[0] + (Math.PI - ang3);
+
+        const diffs = [abss[0], abss[1] - abss[0], abss[2] - abss[1]];
+
+
+        for (let j = 0; j < 3; ++j) { // ボーンループ
+          const obj = new Bone();
+          obj.frame = frame;
+          //obj.name = `b0${15 + j * 2}tree`;
+          obj.name = subbones[j];
+
+          obj.q = _qaxis(Misc.XAXIS, -diffs[2 - j] * 180 / Math.PI);
+
+          motionData.bones.push(obj);
+        }
+      }
+
+    }
+    { // 表情無し
+    }
+
+    const ab = await this.makeFile(motionData);
+    this.downloadFile(new Blob([ab]), filename);
+  }
 
   /**
    * 
