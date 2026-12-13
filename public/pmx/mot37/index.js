@@ -73,6 +73,14 @@ const _qconj = (a) => {
   return [-a[0], -a[1], -a[2], a[3]];
 };
 
+const _qrot = (q, v) => {
+  if (v.length <= 3) {
+    v.push(0, 0, 0, 0);
+  }
+  return _qmul(_qmul(v, q), _qconj(v));
+};
+
+
 
 class V3 {
   constructor(_x = 0, _y = 0, _z = 0) {
@@ -397,6 +405,28 @@ class Misc {
       const el = document.getElementById(`gomotion${k}`);
       el?.addEventListener('click', () => {
         this[`downloadMotion${k}`]();
+      });
+    }
+
+    for (const k of ['x1', 'y1', 'z1']) {
+      const el = document.getElementById(k);
+      el?.addEventListener('input', () => {
+        const degs = ['x1', 'y1', 'z1'].map(v => {
+          const vel = document.getElementById(v);
+          return Number.parseFloat(vel.value);
+        });
+
+        const q = _qmul(_qaxis(Misc.YAXIS, degs[1]),
+          _qmul(_qaxis(Misc.XAXIS, degs[0]), _qaxis(Misc.ZAXIS, degs[2])));
+
+        const result = this.calcRot(q);
+        const str = [
+          result.xrot,
+          result.yrot,
+          result.zrot,
+        ].map(v => (v * 180 / Math.PI).toFixed(1)).join(', ');
+        const viewel = document.getElementById('result3');
+        viewel.textContent = str;
       });
     }
 
@@ -1558,6 +1588,53 @@ class Misc {
     }
 
     return buf.slice(0, c);
+  }
+
+  calcRot(q) {
+    const xv = [1, 0, 0, 0];
+    const zv = [0, 0, 1, 0];
+    const v2 = _qrot(q, zv);
+    const ret = { yrot: 0, xrot: 0, zrot: 0, q: [...q] };
+
+    const zvlen = Math.sqrt(v2[2] ** 2 + v2[0] ** 2);
+    if (zvlen === 0.0) {
+      const v3 = _qrot(q, xv);
+      ret.yrot = -Math.atan2(v3[0], v3[2]);
+      ret.xrot = Math.PI * 0.5 * (v2[1] < 0 ? -1 : 1);
+    } else {
+      ret.yrot = -Math.atan2(v2[0], v2[2]);
+      if (false) {
+        ret.yrot += Math.PI;
+      }
+
+      // 正回転
+      const qy = _qaxis(Misc.YAXIS, ret.yrot * 180 / Math.PI);
+      ret.q = _qmul(_qconj(qy), ret.q);
+
+      ret.xrot = Math.acos(zvlen / 1);
+      if (false) {
+        ret.xrot = -ret.xrot;
+      }
+
+      const qx = _qaxis(Misc.XAXIS, ret.xrot * 180 / Math.PI);
+      ret.q = _qmul(_qconj(qx), ret.q);
+
+      const v4 = _qrot(ret.q, xv);
+      ret.zrot = -Math.atan2(v4[1], v4[0]);
+
+      const qz = _qaxis(Misc.ZAXIS, ret.zrot * 180 / Math.PI);
+      ret.q = _qmul(_qconj(qz), ret.q);
+      console.log('ret.q', ret.q,
+        ret.zrot * 180 / Math.PI,
+        ret.xrot * 180 / Math.PI,
+        ret.yrot * 180 / Math.PI,        
+      );
+    }
+    return ret;
+  }
+
+  calc() {
+
   }
 
 }
