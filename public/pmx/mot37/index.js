@@ -73,11 +73,14 @@ const _qconj = (a) => {
   return [-a[0], -a[1], -a[2], a[3]];
 };
 
+/** q で v を回転 */
 const _qrot = (q, v) => {
   if (v.length <= 3) {
-    v.push(0, 0, 0, 0);
+    v.push(0);
   }
-  return _qmul(_qmul(v, q), _qconj(v));
+  const ret = _qmul(_qmul(q, v), _qconj(q));
+  //console.log('_qrot', ret[3]);
+  return ret;
 };
 
 
