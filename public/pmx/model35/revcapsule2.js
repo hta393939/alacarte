@@ -89,15 +89,16 @@ class RevCapsule2 extends PMX.Maker {
     const _belt = param.belt || 10;
     /** 内メッシュカット @type {boolean} */
     const _usecut = param.usecut ?? true;
-    /** すぼめ。モーフにしたので常に追加 @type {boolean} */
-    const _usemouth = param.usemouth ?? false;
+
+    /** すぼめはモーフにしたので常時 true */
 
     const d = new Date();
     /** 最終位置とサイズへの倍率 */
     const scale = param.scale || (1 / 8);
-    let div = 32;
-    /** 水平分割 未使用 */
-    const hdiv = 32;
+    /** 分割基本数 */
+    let div = 32 * 4;
+    /** 水平分割。32 はリバース用 */
+    const hdiv = 32 * 4;
 
 //        const beltNum = 20;
     const beltNum = _belt;
@@ -184,11 +185,11 @@ class RevCapsule2 extends PMX.Maker {
     this.head.commentEn = s;
     this.head.commentJa = s;
 
-/**
- * すべての親 0 メッシュ無し
- * 操作中心 1 メッシュ無し
- * センター 2 多分メッシュ無し
- */
+    /**
+     * すべての親 0 メッシュ無し
+     * 操作中心 1 メッシュ無し
+     * センター 2 多分メッシュ無し
+     */
     /**
      * ベースボーンインデックス
      * @default 3
@@ -268,7 +269,7 @@ class RevCapsule2 extends PMX.Maker {
     let vertexOffset = 0;
     let m = this.materials[0];
     { // NOTE: 下の特殊返し
-// MARK: 最初の半分
+      // MARK: 最初の半分
       vertexOffset = this.vts.length;
       let adjustR = calcRadius(0).r * capsuleR;
 
