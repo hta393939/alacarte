@@ -96,9 +96,9 @@ class RevCapsule2 extends PMX.Maker {
     /** 最終位置とサイズへの倍率 */
     const scale = param.scale || (1 / 8);
     /** 分割基本数 */
-    let div = 32 * 4;
+    let div = 32 * 2;
     /** 水平分割。32 はリバース用 */
-    const hdiv = 32 * 4;
+    const hdiv = 32 * 2;
 
 //        const beltNum = 20;
     const beltNum = _belt;
@@ -738,7 +738,7 @@ class RevCapsule2 extends PMX.Maker {
             }
             if (i == 1) {
               b.parent = baseBoneIndex + sideBoneNum * h;
-              console.log('match first ik', i, b.parent);
+              console.log('match first ik, i, parent', i, b.parent);
             }
           }
           if (i == 0) {

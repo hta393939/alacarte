@@ -1894,7 +1894,8 @@ class Maker extends Parser {
 
     { // モーフ
       const num = this.morphs.length;
-      const buf = new ArrayBuffer(65536 * 4);
+      // ここか??
+      const buf = new ArrayBuffer(65536 * 4 * 16);
       const p = new DataView(buf);
       let c = 0;
       c += this.write32s(p, c, [num]);
