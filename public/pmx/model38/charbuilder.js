@@ -1867,6 +1867,93 @@ export class CharBuilder extends PMX.Maker {
   }
 
   /**
+   * ジョイントとして使用している
+   * @param {IParam} param 
+   */
+  makePyra(param) {
+    const hdiv = param.hdiv || 16;
+    const vdiv = param.vdiv || 8;
+    const radius = param.radius || 1;
+    const hhalf = param.hhalf || 1;
+    const intl = param.intl || [0, 0, 0];
+    const modelrot = param.modelrot || [0, 0, 0];
+    /** @type {PMX.Bone} */
+    const bonea = param.bonea;
+
+    const vts = param.vertices;
+    const startIndex = vts.length;
+    const faces = param.faces;
+
+    const _projuv = true;
+
+    // 4頂点から中心を指定する(左上 右上 右下)
+    const center = [0, 0, 0];
+    for (let i = 0; i < 3; ++i) {
+      center[i] += [0, 0, 0][i];
+    }
+    for (let i = 0; i < 3; ++i) {
+      center[i] *= 0.25;
+    }
+    // 法線の決定
+    const nv = [0, 0, 0];
+    // 正規化
+
+    if (_projuv) { // Z軸射影
+      const rot = [0, 0, 0];
+      const [x, y, z] = nv;
+      const hr = Math.sqrt(z ** 2 + x ** 2);
+      if (hr === 0) {
+        rot[0] = Math.PI * 0.5 * ((y > 0) ? -1 : 1);
+      } else {
+        rot[1] = Math.atan2(x, z); // 先に回転
+        rot[0] = -Math.asin(y); // TODO: 仰角
+      }
+      // 回転する
+
+      // 最小と最大を計算
+
+      // uv x, y Vは上から下
+      // TODO: reso から 2ピクセルずつ外す
+    }
+
+
+
+    for (let i = 0; i < 5; ++i) {
+      {
+        const v = new PMX.Vertex();
+
+        let x = -sn * rr;
+        let y = Math.cos(vang);
+        let z =  cs * rr;
+
+        // 回転
+        this.applyEuler([x * radius, y * hhalf, z * radius],
+          [x, y, z],
+          intl, modelrot,
+          bonea, v
+        );
+
+        v.uv = TexMaker.subTex8(
+          ((j - hdiv / 2) / hdiv) * 0.75 + 0.5,
+          ((i - vdiv / 2) / vdiv) * 0.75 + 0.5,
+          CharBuilder.INDEX_OWNJOINT);
+
+        vts.push(v);
+      }
+    }
+
+    {
+      for (let j = 0; j < 4; ++j) {
+        const v0 = 0;
+        const v1 = 1 + j;
+        const v2 = v1 + 1;
+        faces.push([v0, v1, v2]);
+      }
+    }
+
+  }
+
+  /**
    * 
    * @param {IParam} param 
    */
