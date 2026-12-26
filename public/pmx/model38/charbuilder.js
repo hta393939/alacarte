@@ -1867,14 +1867,12 @@ export class CharBuilder extends PMX.Maker {
   }
 
   /**
-   * ジョイントとして使用している
-   * @param {IParam} param 
+   * 四辺形
+   * @param {IParam} param
+   * @param {Vec3[]} corners
+   * @param {number} uvindex 0～63
    */
-  makePyra(param) {
-    const hdiv = param.hdiv || 16;
-    const vdiv = param.vdiv || 8;
-    const radius = param.radius || 1;
-    const hhalf = param.hhalf || 1;
+  makePyra(param, corners, uvindex) {
     const intl = param.intl || [0, 0, 0];
     const modelrot = param.modelrot || [0, 0, 0];
     /** @type {PMX.Bone} */
@@ -1886,17 +1884,30 @@ export class CharBuilder extends PMX.Maker {
 
     const _projuv = true;
 
-    // 4頂点から中心を指定する(左上 右上 右下)
-    const center = [0, 0, 0];
-    for (let i = 0; i < 3; ++i) {
-      center[i] += [0, 0, 0][i];
+    // 4頂点から中心を決定する(左上 右上 右下 左下)
+    const cv = new Vec3();
+    for (const corner of corners) {
+      cv.addInPlace(corner);
     }
-    for (let i = 0; i < 3; ++i) {
-      center[i] *= 0.25;
-    }
+    cv.mulkInPlace(0.25);
+
     // 法線の決定
-    const nv = [0, 0, 0];
+    const nv = new Vec3();
+    for (let j = 0; j < 4; ++j) {
+      const c0 = j;
+      const c1 = (j + 1) % 4;
+      const a = corners[c0].clone().subInPlace(cv).normalizeInPlace();
+      const b = corners[c1].clone().subInPlace(cv).normalizeInPlace();
+      const cr = a.cross(b).normalizeInPlace();
+      nv.addInPlace(cr);
+    }
     // 正規化
+    nv.normalizeInPlace();
+
+    /** @type {Vec3[]} */
+    const forProjs = [cv.clone()].push(corners.map(c => c.clone()));
+    let pcv = new Vec3();
+    let rate = 1;
 
     if (_projuv) { // Z軸射影
       const rot = [0, 0, 0];
@@ -1905,48 +1916,80 @@ export class CharBuilder extends PMX.Maker {
       if (hr === 0) {
         rot[0] = Math.PI * 0.5 * ((y > 0) ? -1 : 1);
       } else {
-        rot[1] = Math.atan2(x, z); // 先に回転
+        rot[1] = -Math.atan2(x, z); // 先に回転
         rot[0] = -Math.asin(y); // TODO: 仰角
       }
+      const maxs = [-999, -999, -999];
+      const mins = [ 999,  999,  999];
       // 回転する
+      for (const projv of forProjs) {
+        // Y軸
+        const qy = Quat.axisRot(new Vec3(0, 1, 0), rot[1]);
+        // X軸
+        const qx = Quat.axisRot(new Vec3(1, 0, 0), rot[0]);
 
+        const newv = qx.rotate(qy.rotate(projv));
+        projv.x = newv.x;
+        projv.y = newv.y;
+        projv.z = newv.z;
+
+        for (let i = 0; i < 3; ++i) {
+          maxs[i] = Math.max(maxs[i], projv.asArray()[i]);
+          mins[i] = Math.max(mins[i], projv.asArray()[i]);
+        }
+      }
       // 最小と最大を計算
 
       // uv x, y Vは上から下
-      // TODO: reso から 2ピクセルずつ外す
+      // reso から両端 2ピクセルずつ外す
+      const xRange = maxs[0] - mins[0];
+      const yRange = maxs[1] - mins[1];
+
+      const range = Math.max(xRange, yRange);
+      const projCenter = [0, 1, 2].map(i => (maxs[i] + mins[i]) * 0.5);
+      pcv = Vec3.fromArray(projCenter);
+      const marginpx = (reso > 4) ? 2 : 1;
+      // UV 半径は 0.5 * (reso * 0.5 - marginpx) / (reso * 0.5)
+      // 変換後半径 range * 0.5
+      rate = (reso * 0.5 - marginpx) * 0.5 / (reso * 0.5) / (range * 0.5);
     }
 
-
-
     for (let i = 0; i < 5; ++i) {
-      {
         const v = new PMX.Vertex();
-
-        let x = -sn * rr;
-        let y = Math.cos(vang);
-        let z =  cs * rr;
+        let x = corners[i].x;
+        let y = corners[i].y;
+        let z = corners[i].z;
 
         // 回転
-        this.applyEuler([x * radius, y * hhalf, z * radius],
-          [x, y, z],
+        this.applyEuler([x, y, z],
+          [nv.x, nv.y, nv.z],
           intl, modelrot,
           bonea, v
         );
 
-        v.uv = TexMaker.subTex8(
-          ((j - hdiv / 2) / hdiv) * 0.75 + 0.5,
-          ((i - vdiv / 2) / vdiv) * 0.75 + 0.5,
-          CharBuilder.INDEX_OWNJOINT);
+        if (false) {
+          v.uv = TexMaker.calcColorUV(
+            5, 5, 5, i);
+        } else {
+          const roted = forProjs[i];
+          const subuv = [
+            (roted.x - pcv.x) * rate + 0.5,
+            - (roted.y - pcv.y) * rate + 0.5,
+          ];
+          v.uv = TexMaker.subTex8(
+            subuv[0], subuv[1],
+            uvindex,
+          );
+        }
 
         vts.push(v);
-      }
     }
 
     {
       for (let j = 0; j < 4; ++j) {
-        const v0 = 0;
-        const v1 = 1 + j;
-        const v2 = v1 + 1;
+        const v0 = startIndex;
+        const v1 = v0 + 1 + (j % 4);
+        const v2 = v0 + 1 + (j + 1) % 4;
         faces.push([v0, v1, v2]);
       }
     }
