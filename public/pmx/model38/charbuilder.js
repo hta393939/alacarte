@@ -1868,6 +1868,8 @@ export class CharBuilder extends PMX.Maker {
 
   /**
    * 四辺形
+   * 2048 を 8x8 分割で一つは 256x256
+   * 色チップは16x16。標準ブロックのパディング例は4ピクセル
    * @param {IParam} param
    * @param {Vec3[]} corners
    * @param {number} uvindex 0～63
