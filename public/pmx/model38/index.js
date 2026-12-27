@@ -242,6 +242,7 @@ class Misc {
    * @param {boolean} isWrite ファイル書き出しするかしないか
    */
   async makeFiles(param, dh, isWrite) {
+    const isOPFS = true;
     console.log('makeFiles start', isWrite);
     /** @type {HTMLCanvasElement[]} */
     const cvs = [];
@@ -357,10 +358,19 @@ class Misc {
       }
     }
 
+    const parents = [];
     if (isWrite) {
-      for (let i = 0; i < 2; ++i) {
-        const blob = await this.toBlob(cvs[i]);
-        await this.makeFile(dh,
+      parents.push(dh);
+    }
+    if (isOPFS) {
+      const oRoot = await navigator.storage.getDirectory();
+      parents.push(oRoot);
+    }
+
+    for (let i = 0; i < 2; ++i) {
+      const blob = await this.toBlob(cvs[i]);
+      for (const parent of parents) {
+        await this.makeFile(parent,
           [],
           param.textures[i],
           blob,
@@ -368,20 +378,21 @@ class Misc {
       }
     }
 
+
     { // .pmx
       const writer = new CharBuilder();
       writer.make(param);
       const bufs = writer.makeBuffer();
 
-      if (isWrite) {
-        await this.makeFile(dh,
+      for (const parent of parents) {
+        await this.makeFile(parent,
           [],
           'parametmiku.pmx',
           new Blob(bufs),
         );
       }
     }
-    console.log('makeFiles end', isWrite);
+    console.log('makeFiles end', isWrite, isOPFS);
   }
 
   /**

@@ -29,8 +29,8 @@ class Misc {
 
     /** @type {HTMLCanvasElement} */
     const canvas = document.getElementById('maincanvas');
-    canvas.width = 512;
-    canvas.height = 288;
+    //canvas.width = 512;
+    //canvas.height = 288;
     const engine = new BABYLON.Engine(canvas, true, {
       preserveDrawingBuffer: true,
     });
@@ -40,10 +40,10 @@ class Misc {
     //scene.useRightHandedSystem = true;
 
     const camera = new BABYLON.ArcRotateCamera('camera',
-      0, 0, 10, new BABYLON.Vector3(0, 0.5, 0),
+      0, 0, 10, new BABYLON.Vector3(0, 10, 0),
       scene,
     );
-    camera.position = new BABYLON.Vector3(2, 1, -15);
+    camera.position = new BABYLON.Vector3(2, 10, -25);
     //camera.position = new BABYLON.Vector3(0, 1, 2);
     camera.wheelPrecision = 20;
     //camera.wheelDeltaPercentage = 0.01;
@@ -51,14 +51,20 @@ class Misc {
     camera.attachControl();
 
     {
+      window.addEventListener('resize', () => {
+        engine.resize();
+      });
+    }
+
+    {
       const light = new BABYLON.HemisphericLight('light',
-        new BABYLON.Vector3(-0.75, 1, 0.5),
+        new BABYLON.Vector3(-0.75, 1, -0.5),
         scene,
       );
     }
 
     {
-      const axes = new BABYLON.Debug.AxesViewer(scene, 5);
+      const axes = new BABYLON.Debug.AxesViewer(scene, 1);
     }
 
     {
@@ -80,6 +86,18 @@ class Misc {
     this.addHandler();
   }
 
+  async deleteFiles() {
+    const oRoot = await navigator.storage.getDirectory();
+    const handles = [];
+    for await (const [name, handle] of oRoot.entries()) {
+      handles.push(handle);
+    }
+    for (const handle of handles) {
+      console.log('removing...', handle.name);
+      await oRoot.removeEntry(handle.name);
+    }
+  }
+
   addHandler() {
 
     {
@@ -89,6 +107,9 @@ class Misc {
         switch (ev.code) {
           case 'KeyZ':
             this.loadFromOPFS(this.scene);
+            break;
+          case 'KeyD':
+            this.deleteFiles();
             break;
         }
       });
@@ -324,7 +345,7 @@ class Misc {
     }
 
     const buf8s = [];
-    for (const name of ['parametmiku.pmx', 'tex.png']) {
+    for (const name of ['parametmiku.pmx', 'tex.png', 'sph.png']) {
       const fh = await oRoot.getFileHandle(name, {create: false});
       const f = await fh.getFile();
       const b8 = new Uint8Array(await f.arrayBuffer());
@@ -336,12 +357,12 @@ class Misc {
         relativePath: "tex.png", // PMX内に記録されている相対パスと一致させる
         name: "tex.png",
         data: buf8s[1].buffer, // ArrayBuffer をそのまま渡す
-      }, /*
+      },
       {
-        relativePath: "spa.png",
-        name: "spa.png",
+        relativePath: "sph.png",
+        name: "sph.png",
         data: buf8s[2].buffer,
-      } */
+      }
     ];
 
     // ロード
