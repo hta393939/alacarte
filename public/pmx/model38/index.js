@@ -392,6 +392,13 @@ class Misc {
         );
       }
     }
+
+    if (true) {
+      const channel = new BroadcastChannel('view3-event');
+      channel.postMessage({ type: 'load' });
+      channel.close();
+    }
+
     console.log('makeFiles end', isWrite, isOPFS);
   }
 
