@@ -382,11 +382,17 @@ class Misc {
   }
 
   disposeModel(scene) {
+    if (this.mmdModel) {
+      this.mmdRuntime.destroyMmdModel(this.mmdModel);
+      this.mmdModel = null;
+    }
+
     [...scene.meshes].forEach(m => {
       if (m?.metadata?.name === 'model') {
         m.dispose(false, true);
       }
     });
+
   }
 
   async loadAnimation(scene) {
