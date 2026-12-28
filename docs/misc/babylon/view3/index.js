@@ -115,6 +115,19 @@ class Misc {
       });
     }
 
+    {
+      const channel = new BroadcastChannel('view3-event');
+
+      channel.addEventListener('message', ev => {
+        console.log(ev.type, ev);
+        switch (ev.data?.type) {
+          case 'load':
+            this.loadFromOPFS(this.scene);
+            break;
+        }
+      });
+    }
+
     /*
     for (const k of ['dragover', 'drop']) {
       document.body.addEventListener(k, ev => {
@@ -331,12 +344,28 @@ class Misc {
     // シーンに追加してメッシュを取得
     assetContainer.addAllToScene();
     const mmdMesh = assetContainer.meshes[0];
+    const mmdRuntime = new BABYLONMMD.MmdRuntime();
     const mmdModel = mmdRuntime.createMmdModel(mmdMesh);
     console.log('3Model', mmdModel);
+    mmdModel.mesh.metadata = { name: 'model' };
     return mmdModel;
   }
 
+  disposeModel(scene) {
+    [...scene.meshes].forEach(m => {
+      if (m?.metadata?.name === 'model') {
+        m.dispose(false, true);
+      }
+    });
+  }
+
   async loadFromOPFS(scene) {
+
+    {
+      this.disposeModel(scene);
+      document.title = `${new Date().toLocaleTimeString()} - view3`;
+    }
+
     // ハンドル取得
     const oRoot = await navigator.storage.getDirectory();
     const names = [];
