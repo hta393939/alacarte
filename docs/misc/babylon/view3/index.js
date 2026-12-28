@@ -384,15 +384,18 @@ class Misc {
   disposeModel(scene) {
     if (this.mmdModel) {
       this.mmdRuntime.destroyMmdModel(this.mmdModel);
+      this.mmdModel.mesh.dispose();
       this.mmdModel = null;
     }
 
+    /*
     [...scene.meshes].forEach(m => {
       if (m?.metadata?.name === 'model') {
+        console.log('dispose', m.metadata);
         m.dispose(false, true);
       }
     });
-
+*/
   }
 
   async loadAnimation(scene) {
