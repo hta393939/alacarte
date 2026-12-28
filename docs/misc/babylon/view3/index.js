@@ -9,7 +9,7 @@ class Misc {
     };
   }
 
-  initialize() {
+  async initialize() {
     const search = new URLSearchParams(location.search);
     const param = {};
     for (const k of ['pointsize']) {
@@ -38,6 +38,24 @@ class Misc {
     const scene = new BABYLON.Scene(engine);
     this.scene = scene;
     //scene.useRightHandedSystem = true;
+
+    if (true) {
+      /*
+      const mmdWasmInstance = await BABYLONMMD.GetMmdWasmInstance(
+        new BABYLONMMD.MmdWasmInstanceTypeMPR()
+      );
+      const physicsRuntime = new BABYLONMMD.MultiPhysicsRuntime(mmdWasmInstance);
+      physicsRuntime.setGravity(new BABYLON.Vector3(0, -98, 0));
+      physicsRuntime.register(scene);
+*/
+      const mmdRuntime = new BABYLONMMD.MmdRuntime(scene,
+        //new BABYLONMMD.MmdBulletRuntime(physicsRuntime),
+      );
+      this.mmdRuntime = mmdRuntime;
+      mmdRuntime.register(scene);
+
+      mmdRuntime.playAnimation();
+    }
 
     const camera = new BABYLON.ArcRotateCamera('camera',
       0, 0, 10, new BABYLON.Vector3(0, 10, 0),
@@ -110,6 +128,10 @@ class Misc {
             break;
           case 'KeyD':
             this.deleteFiles();
+            break;
+
+          case 'KeyA':
+            this.loadAnimation(this.scene);
             break;
         }
       });
@@ -344,11 +366,19 @@ class Misc {
     // シーンに追加してメッシュを取得
     assetContainer.addAllToScene();
     const mmdMesh = assetContainer.meshes[0];
-    const mmdRuntime = new BABYLONMMD.MmdRuntime();
+
+    const mmdRuntime = this.mmdRuntime;
+
     const mmdModel = mmdRuntime.createMmdModel(mmdMesh);
     console.log('3Model', mmdModel);
-    mmdModel.mesh.metadata = { name: 'model' };
-    return mmdModel;
+    let metadata = mmdModel.mesh.metadata;
+    if (!metadata) {
+      metadata = {};
+      mmdModel.mesh.metadata = metadata;
+    }
+    metadata.name = 'model';
+    console.log('load3ByBuffer');
+    return { mmdModel };
   }
 
   disposeModel(scene) {
@@ -359,6 +389,36 @@ class Misc {
     });
   }
 
+  async loadAnimation(scene) {
+    const {mmdModel, mmdRuntime} = this;
+
+
+    const basename = '2分ループステップ21.vmd';
+    //const res = await fetch();
+    //const blob = await res.blob();
+    //const ab = await blob.arrayBuffer();
+    //const buf8 = new Uint8Array(ab);
+
+    const loader = new BABYLONMMD.VmdLoader(scene);
+    const motion = await loader.loadAsync('motion21', basename);
+    console.log('motion', motion.startFrame, motion.endFrame);
+
+
+    const rah = mmdModel.createRuntimeAnimation(motion);
+    mmdModel.setRuntimeAnimation(rah);
+
+
+    scene.resetLastAnimationTimeFrame();
+    mmdRuntime.setManualAnimationDuration(motion.endFrame);
+    mmdRuntime.seekAnimation(0, true);
+    mmdRuntime.isLooping = true;
+    mmdRuntime.playAnimation();
+  }
+
+  /**
+   * 1つの関数で全部実行
+   * @param {BABYLON.Scene} scene 
+   */
   async loadFromOPFS(scene) {
 
     {
@@ -395,10 +455,11 @@ class Misc {
     ];
 
     // ロード
-    await this.load3ByBuffer(scene, {
+    const result = await this.load3ByBuffer(scene, {
       pmxBuffer: buf8s[0],
       referenceFiles,
     });
+    this.mmdModel = result.mmdModel;
   }
 
 }
