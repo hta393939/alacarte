@@ -1284,7 +1284,7 @@ export class CharBuilder extends PMX.Maker {
 
   /**
    * 使用していない。変形無しの物理シンプルな箱
-   * 面ごとに頂点を分割する場合。これだとエッジがおかしくなる
+   * 面ごとに頂点を分割する場合。**これだとエッジがおかしくなる**
    * @param {IParam} param 
    */
   makeBox2(param) {
@@ -1870,6 +1870,9 @@ export class CharBuilder extends PMX.Maker {
    * 四辺形
    * 2048 を 8x8 分割で一つは 256x256
    * 色チップは16x16。標準ブロックのパディング例は4ピクセル
+   * [ ] 法線同一にするとエッジがダメになりそう
+   * 法線は中心から平たく伸ばすか? それとも斜めに伸ばすか?
+   * 'same', 'skew', 'plain'
    * @param {IParam} param
    * @param {Vec3[]} corners
    * @param {number} uvindex 0～63
@@ -1877,6 +1880,10 @@ export class CharBuilder extends PMX.Maker {
   makePyra(param, corners, uvindex) {
     const intl = param.intl || [0, 0, 0];
     const modelrot = param.modelrot || [0, 0, 0];
+    const ntype = param.ntype || 'same';
+    const thick = param.thick || 0.0;
+    const col6 = param.col6 || null;
+
     /** @type {PMX.Bone} */
     const bonea = param.bonea;
 
@@ -1886,14 +1893,14 @@ export class CharBuilder extends PMX.Maker {
 
     const _projuv = true;
 
-    // 4頂点から中心を決定する(左上 右上 右下 左下)
+    /** 4頂点から中心を決定する(左上 右上 右下 左下) */
     const cv = new Vec3();
     for (const corner of corners) {
       cv.addInPlace(corner);
     }
     cv.mulkInPlace(0.25);
 
-    // 法線の決定
+    // 面法線の決定
     const nv = new Vec3();
     for (let j = 0; j < 4; ++j) {
       const c0 = j;
@@ -1909,9 +1916,10 @@ export class CharBuilder extends PMX.Maker {
     /** @type {Vec3[]} */
     const forProjs = [cv.clone()].push(corners.map(c => c.clone()));
     let pcv = new Vec3();
+    /** UV の比率 */
     let rate = 1;
 
-    if (_projuv) { // Z軸射影
+    if (_projuv) { // UV Z軸射影
       const rot = [0, 0, 0];
       const [x, y, z] = nv;
       const hr = Math.sqrt(z ** 2 + x ** 2);
@@ -1962,20 +1970,36 @@ export class CharBuilder extends PMX.Maker {
         let y = corners[i].y;
         let z = corners[i].z;
 
+        let normal = Vec3.fromArray([nv.x, nv.y, nv.z]);
+        if (i !== 0 && ntype !== 'same') {
+          normal = corners[i].clone();
+          normal.subInPlace(cv).normalizeInPlace();
+          if (ntype === 'skew') {
+            normal.addInPlace(nv).normalizeInPlace();
+          }
+        }
+
+        if (i === 0 && thick > 0) {
+          const add = nv.clone().mulkInPlace(thick);
+          x += add.x;
+          y += add.y;
+          z += add.z;
+        }
+
         // 回転
         this.applyEuler([x, y, z],
-          [nv.x, nv.y, nv.z],
+          normal.asArray(),
           intl, modelrot,
           bonea, v
         );
 
-        if (false) {
+        if (Array.isArray(col6)) {
           v.uv = TexMaker.calcColorUV(
-            5, 5, 5, i);
+            col6[0], col6[1], col6[2], i);
         } else {
           const roted = forProjs[i];
           const subuv = [
-            (roted.x - pcv.x) * rate + 0.5,
+              (roted.x - pcv.x) * rate + 0.5,
             - (roted.y - pcv.y) * rate + 0.5,
           ];
           v.uv = TexMaker.subTex8(
