@@ -112,6 +112,9 @@ class Misc {
     }
 
     this.addHandler();
+
+    await this.loadAnimations(scene);
+    alert('loadAnimations done');
   }
 
   async deleteFiles() {
@@ -132,6 +135,16 @@ class Misc {
       const el = window;
       el?.addEventListener('keyup', ev => {
         console.log(ev.type, ev.code, ev.key, ev);
+
+        const re = /Digit(?<num>\d)/;
+        {
+          const m = re.exec(ev.code);
+          if (m) {
+            const num = Number.parseFloat(m.groups['num']);
+            this.setAnimation(this.scene, num);
+          }
+        }
+
         switch (ev.code) {
           case 'KeyZ':
             this.loadFromOPFS(this.scene);
@@ -141,7 +154,7 @@ class Misc {
             break;
 
           case 'KeyA':
-            this.loadAnimation(this.scene);
+            this.makeAnimations();
             break;
         }
       });
@@ -285,8 +298,8 @@ class Misc {
    * @param {BABYLON.Scene} scene 
    */
   async load(scene) {
-    console.log('load');
     let url = './Zundamon_2025_VRM10A.vrm';
+    console.log('load', url);
     const res = await fetch(url);
     const file = await res.blob();
     file.name = 'placeholder.glb';
@@ -408,8 +421,9 @@ class Misc {
 */
   }
 
-  async loadAnimation(scene) {
-    const {mmdModel, mmdRuntime} = this;
+
+  async loadAnimations(scene) {
+    console.log('loadAnimations');
 
     const loader = new BABYLONMMD.VmdLoader(scene);
     const motions = this.info?.motions || [];
@@ -421,27 +435,47 @@ class Misc {
       const motion = await loader.loadAsync(name, basename);
       console.log('motion', motion.startFrame, motion.endFrame);
 
-      const rah = mmdModel.createRuntimeAnimation(motion);
-
       const obj = {
         name,
         motion,
-        handle: rah,
       };
       this.anims.push(obj);
     }
   }
 
-  setAnimation() {
-    const anim = this.anims[0];
+  /**
+   * モデルに対してモーションを適用したハンドルを生成して格納する
+   */
+  async makeAnimations() {
+    const mmdModel = this.mmdModel;
 
-    mmdModel.setRuntimeAnimation(this.anims[0].handle);
+    const anims = this.anims;
+    for (let i = 0; i < anims.length; ++i) {
+      const anim = anims[i];
+
+      const rah = mmdModel.createRuntimeAnimation(anim.motion);
+      anim.handle = rah;
+    }
+  }
+
+  /**
+   * 
+   * @param {number} index 
+   */
+  setAnimation(scene, index) {
+    const {mmdModel, mmdRuntime} = this;
+
+    const anim = this.anims[index];
+
+    mmdModel.setRuntimeAnimation(anim.handle);
 
     scene.resetLastAnimationTimeFrame();
-    mmdRuntime.setManualAnimationDuration(motion.endFrame);
+    mmdRuntime.setManualAnimationDuration(anim.motion.endFrame);
     mmdRuntime.seekAnimation(0, true);
     mmdRuntime.isLooping = true;
+
     mmdRuntime.playAnimation();
+    console.log('setAnimation', index);
   }
 
   /**
@@ -489,6 +523,8 @@ class Misc {
       referenceFiles,
     });
     this.mmdModel = result.mmdModel;
+
+    await this.makeAnimations();
   }
 
 }
