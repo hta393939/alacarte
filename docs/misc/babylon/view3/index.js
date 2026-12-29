@@ -153,6 +153,10 @@ class Misc {
             this.deleteFiles();
             break;
 
+          case 'KeyP':
+            this.pauseAnimation();
+            break;
+
           case 'KeyA':
             this.makeAnimations();
             break;
@@ -476,6 +480,12 @@ class Misc {
 
     mmdRuntime.playAnimation();
     console.log('setAnimation', index);
+  }
+
+
+  pauseAnimation() {
+    const {mmdRuntime} = this;
+    mmdRuntime.pauseAnimation();
   }
 
   /**
