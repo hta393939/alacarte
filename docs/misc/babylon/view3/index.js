@@ -7,9 +7,19 @@ class Misc {
     this.param = {
       pointsize: 4,
     };
+    this.info = {};
   }
 
   async initialize() {
+    try {
+      const res = await fetch('info.json');
+      const json = await res.json();
+      this.info = json;
+    } catch (ec) {
+      console.warn('info not use', ec.message);
+    }
+
+
     const search = new URLSearchParams(location.search);
     const param = {};
     for (const k of ['pointsize']) {
@@ -401,21 +411,31 @@ class Misc {
   async loadAnimation(scene) {
     const {mmdModel, mmdRuntime} = this;
 
-
-    const basename = '2分ループステップ21.vmd';
-    //const res = await fetch();
-    //const blob = await res.blob();
-    //const ab = await blob.arrayBuffer();
-    //const buf8 = new Uint8Array(ab);
-
     const loader = new BABYLONMMD.VmdLoader(scene);
-    const motion = await loader.loadAsync('motion21', basename);
-    console.log('motion', motion.startFrame, motion.endFrame);
+    const motions = this.info?.motions || [];
+    this.anims = [];
+    for (let i = 0; i < motions.length; ++i) {
+      const basename = motions[i];
+      const name = `motion${i}`;
 
+      const motion = await loader.loadAsync(name, basename);
+      console.log('motion', motion.startFrame, motion.endFrame);
 
-    const rah = mmdModel.createRuntimeAnimation(motion);
-    mmdModel.setRuntimeAnimation(rah);
+      const rah = mmdModel.createRuntimeAnimation(motion);
 
+      const obj = {
+        name,
+        motion,
+        handle: rah,
+      };
+      this.anims.push(obj);
+    }
+  }
+
+  setAnimation() {
+    const anim = this.anims[0];
+
+    mmdModel.setRuntimeAnimation(this.anims[0].handle);
 
     scene.resetLastAnimationTimeFrame();
     mmdRuntime.setManualAnimationDuration(motion.endFrame);
